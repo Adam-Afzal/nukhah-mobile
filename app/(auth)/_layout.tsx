@@ -1,4 +1,5 @@
 // app/(auth)/_layout.tsx
+import { useHeartbeat } from '@/hooks/useHeartbeat';
 import { useUserStatus } from '@/hooks/useUserStatus';
 import { supabase } from '@/lib/supabase';
 import { Stack, useRouter, useSegments } from 'expo-router';
@@ -11,6 +12,8 @@ export default function AuthLayout() {
   const segments = [...rawSegments];
   const router = useRouter();
   const isNavigatingRef = useRef(false);
+
+  useHeartbeat(!!userStatus?.hasProfile, userStatus?.accountType ?? null);
 
   // Handle error state - redirect to welcome/login
   useEffect(() => {

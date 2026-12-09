@@ -1,6 +1,7 @@
 // app/(auth)/profile/[id].tsx
 import { acceptInterest, expressInterest, getInterest, rejectInterest, withdrawInterest, type WaliGateState } from '@/lib/interestService';
 import { getCountryByName } from '@/lib/locationData';
+import { getStatusLabel, isOnline } from '@/lib/onlineStatus';
 import { getWaliContact } from '@/lib/profileAccessService';
 import { supabase } from '@/lib/supabase';
 import { useUserStatus } from '@/hooks/useUserStatus';
@@ -61,6 +62,7 @@ interface ProfileData {
   is_masjid_affiliated?: boolean;
   imam_verified?: boolean;
   hidden?: boolean;
+  last_active_at?: string;
 }
 
 interface WaliContact {
@@ -175,8 +177,8 @@ export default function ProfileScreen() {
     }
   };
 
-  const BROTHER_FIELDS = 'id, username, date_of_birth, location_country, location_city, ethnicity, marital_status, build, occupation, prayer_consistency, aqeedah, beard_commitment, children, open_to_hijrah, disabilities, personality, hobbies_and_interests, living_arrangements, other_spouse_criteria, dealbreakers, preferred_ethnicity, is_masjid_affiliated, imam_verified, masjid_id, revert, willing_to_relocate, references_verified, hidden';
-  const SISTER_FIELDS = 'id, username, date_of_birth, location_country, location_city, ethnicity, marital_status, build, occupation, prayer_consistency, aqeedah, hijab_commitment, open_to_polygyny, children, open_to_hijrah, disabilities, personality, hobbies_and_interests, living_arrangements, other_spouse_criteria, dealbreakers, preferred_ethnicity, applied_by_wali, is_masjid_affiliated, imam_verified, masjid_id, revert, willing_to_relocate, references_verified, hidden';
+  const BROTHER_FIELDS = 'id, username, date_of_birth, location_country, location_city, ethnicity, marital_status, build, occupation, prayer_consistency, aqeedah, beard_commitment, children, open_to_hijrah, disabilities, personality, hobbies_and_interests, living_arrangements, other_spouse_criteria, dealbreakers, preferred_ethnicity, is_masjid_affiliated, imam_verified, masjid_id, revert, willing_to_relocate, references_verified, hidden, last_active_at';
+  const SISTER_FIELDS = 'id, username, date_of_birth, location_country, location_city, ethnicity, marital_status, build, occupation, prayer_consistency, aqeedah, hijab_commitment, open_to_polygyny, children, open_to_hijrah, disabilities, personality, hobbies_and_interests, living_arrangements, other_spouse_criteria, dealbreakers, preferred_ethnicity, applied_by_wali, is_masjid_affiliated, imam_verified, masjid_id, revert, willing_to_relocate, references_verified, hidden, last_active_at';
 
   const loadProfile = async (userId: string | null, acctType: 'brother' | 'sister' | null) => {
     if (!id) return;
@@ -716,6 +718,10 @@ export default function ProfileScreen() {
         <View style={styles.headerRow}>
           <Text style={styles.username}>{profile.username}</Text>
           {age != null && <Text style={styles.age}>{age}</Text>}
+          <View style={styles.onlineStatusRow}>
+            <View style={[styles.onlineDot, isOnline(profile.last_active_at) && styles.onlineDotActive]} />
+            <Text style={styles.onlineStatusText}>{getStatusLabel(profile.last_active_at)}</Text>
+          </View>
         </View>
 
         {/* Wali-registered badge */}
@@ -1327,6 +1333,27 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_600SemiBold',
     fontSize: 24,
     lineHeight: 29,
+    color: '#7B8799',
+  },
+  onlineStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginLeft: 'auto',
+  },
+  onlineDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+    backgroundColor: '#B0B6C2',
+  },
+  onlineDotActive: {
+    backgroundColor: '#3FB864',
+  },
+  onlineStatusText: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 13,
+    lineHeight: 16,
     color: '#7B8799',
   },
   verificationRow: {

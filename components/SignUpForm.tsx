@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import {
+  Linking,
   StyleSheet,
   Text,
   TextInput,
@@ -272,7 +273,15 @@ export default function SignUpForm({ accountType }: SignUpFormProps) {
 
           {/* Privacy Note */}
           <Text style={styles.privacyNote}>
-            Your information is encrypted and kept confidential
+            By creating an account, you agree to our{' '}
+            <Text
+              style={styles.privacyLink}
+              onPress={() => Linking.openURL('https://joinmithaq.com/privacy')}
+            >
+              Privacy Policy
+            </Text>
+            , which explains what data we collect and how it's used, including
+            sending verification messages via SMS.
           </Text>
       </KeyboardAwareScrollView>
     </View>
@@ -399,5 +408,11 @@ const styles = StyleSheet.create({
     color: '#7B8799',
     textAlign: 'center',
     marginTop: 16,
+    lineHeight: 18,
+  },
+  privacyLink: {
+    fontFamily: 'Inter_600SemiBold',
+    color: '#C9A961',
+    textDecorationLine: 'underline',
   },
 });

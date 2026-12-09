@@ -1,6 +1,7 @@
 // app/(onboarding)/profile-setup.tsx
 import HierarchicalEthnicityPicker from '@/components/HierarchicalEthnicityPicker';
 import SearchablePicker from '@/components/searchablePicker';
+import { validateDateOfBirth } from '@/lib/dateOfBirth';
 import { updateBrotherEmbedding, updateSisterEmbedding } from '@/lib/embeddingService';
 import { COUNTRIES } from '@/lib/locationData';
 import { queryClient } from '@/lib/queryClient';
@@ -123,6 +124,8 @@ export default function ProfileSetup() {
   const [isCheckingUsername, setIsCheckingUsername] = useState(false);
   const [usernameAvailable, setUsernameAvailable] = useState<boolean | null>(null);
   const [usernameError, setUsernameError] = useState('');
+  const [dobFromSignUp, setDobFromSignUp] = useState(true);
+  const [dobError, setDobError] = useState('');
   const [ethnicityPickerVisible, setEthnicityPickerVisible] = useState(false);
   const [preferredEthnicityPickerVisible, setPreferredEthnicityPickerVisible] = useState(false);
   const [locationPickerVisible, setLocationPickerVisible] = useState(false);
@@ -224,8 +227,12 @@ export default function ProfileSetup() {
 
       setAccountType(accountType);
 
-      // Pre-fill from Sign Up (first/last name, DOB, phone were collected there)
+      // Pre-fill from Sign Up (first/last name, DOB, phone were collected there).
+      // Accounts from before the current Sign Up flow (see CONTEXT.md's
+      // "Application (legacy)" entry) never had date_of_birth captured into
+      // user_metadata — those users enter it here instead.
       const meta = user.user_metadata ?? {};
+      setDobFromSignUp(!!meta.date_of_birth);
       setProfileData(prev => ({
         ...prev,
         first_name: meta.first_name || '',
@@ -323,10 +330,15 @@ export default function ProfileSetup() {
           Alert.alert('Missing Information', 'Please enter your last name');
           return false;
         }
-        if (!profileData.date_of_birth) {
-          Alert.alert('Missing Information', 'Please enter your date of birth (YYYY-MM-DD)');
+        const dobValidationError = validateDateOfBirth(profileData.date_of_birth);
+        if (dobValidationError) {
+          setDobError(dobValidationError);
+          Alert.alert('Missing Information', dobValidationError === 'Required'
+            ? 'Please enter your date of birth (YYYY-MM-DD)'
+            : dobValidationError);
           return false;
         }
+        setDobError('');
         if (!profileData.location_country) {
           Alert.alert('Missing Information', 'Please select your location');
           return false;
@@ -567,13 +579,29 @@ export default function ProfileSetup() {
 
       <View style={styles.inputGroup}>
         <Text style={styles.label}>Date of Birth *</Text>
-        <TextInput
-          style={[styles.input, { backgroundColor: '#F0F0F0', color: '#7B8799' }]}
-          value={profileData.date_of_birth}
-          editable={false}
-          placeholder="Not found — contact support"
-          placeholderTextColor="#E03A3A"
-        />
+        {dobFromSignUp ? (
+          <TextInput
+            style={[styles.input, { backgroundColor: '#F0F0F0', color: '#7B8799' }]}
+            value={profileData.date_of_birth}
+            editable={false}
+          />
+        ) : (
+          <>
+            <TextInput
+              style={[styles.input, dobError && styles.inputError]}
+              value={profileData.date_of_birth}
+              onChangeText={(text) => { updateField('date_of_birth', text); setDobError(''); }}
+              placeholder="YYYY-MM-DD"
+              placeholderTextColor="#7B8799"
+              keyboardType="numbers-and-punctuation"
+            />
+            {dobError ? (
+              <Text style={styles.errorText}>{dobError}</Text>
+            ) : (
+              <Text style={styles.hintText}>We couldn&apos;t find this from sign up — please enter it</Text>
+            )}
+          </>
+        )}
       </View>
 
       <View style={styles.inputGroup}>
@@ -1300,6 +1328,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     color: '#E03A3A',
+    marginTop: 4,
+  },
+  hintText: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 12,
+    lineHeight: 16,
+    color: '#7B8799',
     marginTop: 4,
   },
   successText: {

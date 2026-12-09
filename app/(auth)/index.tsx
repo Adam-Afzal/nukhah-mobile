@@ -2,6 +2,7 @@
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { CompatibilityProfile, calculateHardRuleScore, combineCompatibilityScores, findMatchesForBrother, findMatchesForSister, scoreSpecificProfiles } from '@/lib/embeddingService';
 import { COUNTRIES, ETHNICITIES, getCountryByName, getEthnicityByName } from '@/lib/locationData';
+import { getStatusLabel, isOnline } from '@/lib/onlineStatus';
 import { registerForPushNotifications } from '@/lib/pushService';
 import { supabase } from '@/lib/supabase';
 import { useUnreadNotifications } from '@/lib/useUnreadNotifications';
@@ -45,6 +46,7 @@ interface Profile {
   living_arrangements?: string;
   open_to_hijrah?: boolean;
   willing_to_relocate?: boolean;
+  last_active_at?: string;
   // Sister-only fields
   open_to_polygyny?: boolean;
   hijab_commitment?: string;
@@ -389,7 +391,7 @@ export default function SearchScreen() {
       if (currentUserMasjidId) {
         const { data: profileDetails, error } = await supabase
           .from(targetTable)
-          .select(`id, username, location_country, location_city, ethnicity, marital_status, build, date_of_birth, prayer_consistency, preferred_ethnicity, living_arrangements, open_to_hijrah, willing_to_relocate, is_masjid_affiliated, imam_verified, hidden, masjid:masjid_id(id, name)${extraFields}`)
+          .select(`id, username, location_country, location_city, ethnicity, marital_status, build, date_of_birth, prayer_consistency, preferred_ethnicity, living_arrangements, open_to_hijrah, willing_to_relocate, is_masjid_affiliated, imam_verified, hidden, last_active_at, masjid:masjid_id(id, name)${extraFields}`)
           .eq('masjid_id', currentUserMasjidId)
           .eq('imam_verified', true)
           .eq('hidden', false);
@@ -472,7 +474,7 @@ export default function SearchScreen() {
 
       const { data: profileDetails, error } = await supabase
         .from(targetTable)
-        .select(`id, username, location_country, location_city, ethnicity, marital_status, build, date_of_birth, prayer_consistency, preferred_ethnicity, living_arrangements, open_to_hijrah, willing_to_relocate, is_masjid_affiliated, imam_verified, masjid:masjid_id(id, name)${extraFields}`)
+        .select(`id, username, location_country, location_city, ethnicity, marital_status, build, date_of_birth, prayer_consistency, preferred_ethnicity, living_arrangements, open_to_hijrah, willing_to_relocate, is_masjid_affiliated, imam_verified, last_active_at, masjid:masjid_id(id, name)${extraFields}`)
         .in('id', profileIds);
 
       if (error) throw error;
@@ -1058,7 +1060,10 @@ export default function SearchScreen() {
               <Text style={styles.ageText}>{age}</Text>
             </View>
           )}
-          <Text style={styles.flag}>{getLocationFlag(item.location_country)}</Text>
+          <View style={styles.onlineStatusRow}>
+            <View style={[styles.onlineDot, isOnline(item.last_active_at) && styles.onlineDotActive]} />
+            <Text style={styles.onlineStatusText}>{getStatusLabel(item.last_active_at)}</Text>
+          </View>
         </View>
 
         <View style={styles.verificationRow}>
@@ -1460,6 +1465,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 27,
     color: '#070A12',
+    flexShrink: 1,
   },
   ageBadge: {
     backgroundColor: '#F8F1DA',
@@ -1473,9 +1479,27 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     color: '#070A12',
   },
-  flag: {
-    fontSize: 16,
-    lineHeight: 19,
+  onlineStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginLeft: 'auto',
+    flexShrink: 0,
+  },
+  onlineDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#B0B6C2',
+  },
+  onlineDotActive: {
+    backgroundColor: '#3FB864',
+  },
+  onlineStatusText: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 11,
+    lineHeight: 14,
+    color: '#7B8799',
   },
   verificationRow: {
     flexDirection: 'row',

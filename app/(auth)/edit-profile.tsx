@@ -1,6 +1,7 @@
 // app/(auth)/edit-profile.tsx
 import HierarchicalEthnicityPicker from '@/components/HierarchicalEthnicityPicker';
 import SearchablePicker from '@/components/searchablePicker';
+import { validateDateOfBirth } from '@/lib/dateOfBirth';
 import { updateBrotherEmbedding, updateSisterEmbedding } from '@/lib/embeddingService';
 import { supabase } from '@/lib/supabase';
 import { Picker } from '@react-native-picker/picker';
@@ -38,6 +39,7 @@ interface ProfileData {
   dealbreakers: string;
   prayer_consistency: string;
   aqeedah: string;
+  date_of_birth: string;
   // Brother-specific
   beard_commitment?: string;
   // Sister-specific
@@ -52,11 +54,11 @@ interface ProfileData {
 
 const BROTHER_BUILD_OPTIONS = [
   { label: 'Select build', value: '' },
-  { label: 'Skinny', value: 'skinny' },
-  { label: 'Slim', value: 'slim' },
+  { label: 'Lean', value: 'lean' },
   { label: 'Muscular', value: 'muscular' },
   { label: 'Bulky', value: 'bulky' },
   { label: 'Heavyset', value: 'heavyset' },
+  { label: 'Average', value: 'average' },
 ];
 
 const SISTER_BUILD_OPTIONS = [
@@ -97,6 +99,12 @@ export default function EditProfileScreen() {
   const [preferredEthnicityPickerVisible, setPreferredEthnicityPickerVisible] = useState(false);
   const [waliReviewStatus, setWaliReviewStatus] = useState<'pending' | 'approved' | 'rejected' | null>(null);
   const [waliRejectReason, setWaliRejectReason] = useState('');
+  // True only for accounts from before date_of_birth was reliably captured
+  // (old iOS Application-era sign-ups, or web's old unvalidated Profile
+  // Setup) — see CONTEXT.md's "Sign-Up Prefill" entry. Normal accounts
+  // already have this set at Profile Setup and never see this field here.
+  const [dobMissing, setDobMissing] = useState(false);
+  const [dobError, setDobError] = useState('');
 
   const [formData, setFormData] = useState<ProfileData>({
     username: '',
@@ -115,6 +123,7 @@ export default function EditProfileScreen() {
     other_spouse_criteria: '',
     dealbreakers: '',
     prayer_consistency: '',
+    date_of_birth: '',
     aqeedah: '',
     beard_commitment: '',
     open_to_polygyny: false,
@@ -163,8 +172,10 @@ export default function EditProfileScreen() {
           dealbreakers: brotherData.dealbreakers || '',
           prayer_consistency: brotherData.prayer_consistency || '',
           aqeedah: brotherData.aqeedah || '',
+          date_of_birth: brotherData.date_of_birth || '',
           beard_commitment: brotherData.beard_commitment || '',
         });
+        setDobMissing(!brotherData.date_of_birth);
         setIsLoading(false);
         return;
       }
@@ -198,6 +209,7 @@ export default function EditProfileScreen() {
           dealbreakers: sisterData.dealbreakers || '',
           prayer_consistency: sisterData.prayer_consistency || '',
           aqeedah: sisterData.aqeedah || '',
+          date_of_birth: sisterData.date_of_birth || '',
           open_to_polygyny: sisterData.open_to_polygyny || false,
           applied_by_wali: sisterData.applied_by_wali || false,
           wali_name: sisterData.wali_name || '',
@@ -206,6 +218,7 @@ export default function EditProfileScreen() {
           wali_email: sisterData.wali_email || '',
           wali_preferred_contact: sisterData.wali_preferred_contact || '',
         });
+        setDobMissing(!sisterData.date_of_birth);
         setWaliReviewStatus(sisterData.wali_review_status || null);
         setWaliRejectReason(sisterData.wali_reject_reason || '');
       }
@@ -291,6 +304,18 @@ export default function EditProfileScreen() {
       return;
     }
 
+    if (dobMissing) {
+      const dobValidationError = validateDateOfBirth(formData.date_of_birth);
+      if (dobValidationError) {
+        setDobError(dobValidationError);
+        Alert.alert('Validation Error', dobValidationError === 'Required'
+          ? 'Please enter your date of birth (YYYY-MM-DD)'
+          : dobValidationError);
+        return;
+      }
+      setDobError('');
+    }
+
     if (!formData.personality.trim()) {
       Alert.alert('Validation Error', 'Personality is required');
       return;
@@ -323,6 +348,10 @@ export default function EditProfileScreen() {
         prayer_consistency: formData.prayer_consistency,
         aqeedah: formData.aqeedah,
       };
+
+      if (dobMissing) {
+        updateData.date_of_birth = formData.date_of_birth;
+      }
 
       if (accountType === 'brother') {
         updateData.beard_commitment = formData.beard_commitment;
@@ -438,6 +467,25 @@ export default function EditProfileScreen() {
             )}
             <Text style={styles.hint}>Letters, numbers, hyphens, and underscores only</Text>
           </View>
+
+          {dobMissing && (
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Date of Birth *</Text>
+              <TextInput
+                style={[styles.input, dobError ? styles.inputError : null]}
+                value={formData.date_of_birth}
+                onChangeText={(text) => { setFormData({ ...formData, date_of_birth: text }); setDobError(''); }}
+                placeholder="YYYY-MM-DD"
+                placeholderTextColor="#9CA3AF"
+                keyboardType="numbers-and-punctuation"
+              />
+              {dobError ? (
+                <Text style={styles.errorText}>{dobError}</Text>
+              ) : (
+                <Text style={styles.hint}>We couldn&apos;t find this on your account — please enter it</Text>
+              )}
+            </View>
+          )}
         </View>
 
         {/* Basic Information Section */}

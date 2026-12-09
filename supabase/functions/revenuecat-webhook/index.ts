@@ -49,9 +49,18 @@ serve(async (req) => {
     const expiresAt = expirationMs ? new Date(expirationMs).toISOString() : null
 
     if (ACTIVE_EVENTS.has(eventType)) {
+      // subscribers.email is NOT NULL — if onConflict falls through to an
+      // INSERT (e.g. no existing row yet, or the conflict target doesn't
+      // match for some reason), omitting email fails the whole upsert with
+      // a 23502 and silently drops the subscription update. Look it up so
+      // this is never the reason a real purchase fails to record.
+      const { data: userData } = await supabase.auth.admin.getUserById(appUserId)
+      const email = userData?.user?.email ?? null
+
       // Subscription active — ensure subscribed = true and update expiry
       const { error: upsertError } = await supabase.from('subscribers').upsert({
         user_id: appUserId,
+        email,
         subscribed: true,
         provider: 'revenuecat',
         plan: 'monthly',

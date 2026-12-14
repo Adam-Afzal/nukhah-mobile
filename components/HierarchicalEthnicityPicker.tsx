@@ -205,8 +205,12 @@ export default function HierarchicalEthnicityPicker({
                 <View style={styles.itemContent}>
                   <Text style={styles.flag}>{activeParent!.flag}</Text>
                   <View style={styles.itemTextContainer}>
-                    <Text style={[styles.itemLabel, styles.anyLabel]}>Any {activeParent!.name}</Text>
-                    <Text style={styles.itemSubtitle}>Open to all {activeParent!.name} backgrounds</Text>
+                    <Text style={[styles.itemLabel, styles.anyLabel]}>
+                      {multiSelect ? `Any ${activeParent!.name}` : `Just ${activeParent!.name}`}
+                    </Text>
+                    {multiSelect && (
+                      <Text style={styles.itemSubtitle}>Open to all {activeParent!.name} backgrounds</Text>
+                    )}
                   </View>
                 </View>
                 {isSelected(activeParent!.name) && <Text style={styles.checkmark}>✓</Text>}

@@ -595,8 +595,9 @@ export default function EditProfileScreen() {
                   itemStyle={styles.pickerItem}
                 >
                   <Picker.Item label="Select beard commitment" value="" />
-                  <Picker.Item label="Full Sunnah Beard" value="full_sunnah_beard" />
+                  <Picker.Item label="Full Beard" value="full_beard" />
                   <Picker.Item label="Trimmed Beard" value="trimmed_beard" />
+                  <Picker.Item label="Mustache Only" value="mustache_only" />
                   <Picker.Item label="Clean Shaven" value="clean_shaven" />
                 </Picker>
               </View>

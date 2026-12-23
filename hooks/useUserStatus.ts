@@ -16,10 +16,19 @@ export function useUserStatus() {
   return useQuery({
     queryKey: ['userStatus'],
     queryFn: async (): Promise<UserStatus> => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user }, error: getUserError } = await supabase.auth.getUser();
+
+      if (getUserError) {
+        // A network/server error reaching the auth endpoint — transient,
+        // not "logged out". Let the retry logic below handle it.
+        throw getUserError;
+      }
 
       if (!user) {
-        throw new Error('No user found');
+        // No error, but genuinely no user — this is the only case that
+        // means "not logged in" rather than a transient network/DB error.
+        // See app/(auth)/_layout.tsx's isError handling.
+        throw new Error('NO_USER');
       }
 
       // Check testing mode
@@ -85,7 +94,9 @@ export function useUserStatus() {
         testingMode,
       };
     },
-    retry: false, // Don't retry on error
+    // Retry transient failures (network blips, cold-start races) up to twice,
+    // but not NO_USER — that means the session is genuinely invalid, retrying won't help.
+    retry: (failureCount, error) => error.message !== 'NO_USER' && failureCount < 2,
     refetchOnWindowFocus: false,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });

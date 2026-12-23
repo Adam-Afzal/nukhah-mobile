@@ -4,7 +4,6 @@ import SearchablePicker from '@/components/searchablePicker';
 import { validateDateOfBirth } from '@/lib/dateOfBirth';
 import { updateBrotherEmbedding, updateSisterEmbedding } from '@/lib/embeddingService';
 import { supabase } from '@/lib/supabase';
-import { Picker } from '@react-native-picker/picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -86,6 +85,48 @@ const SISTER_MARITAL_OPTIONS = [
   { label: 'Widowed', value: 'widowed' },
 ];
 
+const BEARD_COMMITMENT_OPTIONS = [
+  { label: 'Select beard commitment', value: '' },
+  { label: 'Full Beard', value: 'full_beard' },
+  { label: 'Trimmed Beard', value: 'trimmed_beard' },
+  { label: 'Mustache Only', value: 'mustache_only' },
+  { label: 'Clean Shaven', value: 'clean_shaven' },
+];
+
+const PRAYER_CONSISTENCY_OPTIONS = [
+  { label: 'Select prayer consistency', value: '' },
+  { label: '5x a Day', value: '5x_daily' },
+  { label: 'As Much as Possible', value: 'as_much_as_possible' },
+  { label: 'Never', value: 'never' },
+];
+
+const AQEEDAH_OPTIONS = [
+  { label: 'Select aqeedah', value: '' },
+  { label: 'Salafi/Ahlul Hadith', value: 'salafi_ahlul_hadith' },
+  { label: 'Other', value: 'other' },
+];
+
+const WALI_PREFERRED_CONTACT_OPTIONS = [
+  { label: 'Select preferred contact', value: '' },
+  { label: 'Phone', value: 'phone' },
+  { label: 'Email', value: 'email' },
+  { label: 'WhatsApp', value: 'whatsapp' },
+];
+
+const LIVING_ARRANGEMENTS_OPTIONS = [
+  { label: 'Select living arrangements', value: '' },
+  { label: 'Own Property (No Mortgage)', value: 'own_property_no_mortgage' },
+  { label: 'Own Property (With Mortgage)', value: 'own_property_with_mortgage' },
+  { label: 'Renting', value: 'renting' },
+  { label: 'With Family', value: 'with_family' },
+  { label: 'Flexible', value: 'flexible' },
+];
+
+// Native <Picker> renders unreliably on Android — see docs/adr/0004 — so
+// these options feed SearchablePicker's trigger+modal instead.
+const getOptionLabel = (options: { label: string; value: string }[], value: string) =>
+  options.find(o => o.value === value)?.label ?? '';
+
 export default function EditProfileScreen() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
@@ -97,6 +138,13 @@ export default function EditProfileScreen() {
   const [usernameError, setUsernameError] = useState('');
   const [ethnicityPickerVisible, setEthnicityPickerVisible] = useState(false);
   const [preferredEthnicityPickerVisible, setPreferredEthnicityPickerVisible] = useState(false);
+  const [buildPickerVisible, setBuildPickerVisible] = useState(false);
+  const [maritalStatusPickerVisible, setMaritalStatusPickerVisible] = useState(false);
+  const [beardCommitmentPickerVisible, setBeardCommitmentPickerVisible] = useState(false);
+  const [prayerConsistencyPickerVisible, setPrayerConsistencyPickerVisible] = useState(false);
+  const [aqeedahPickerVisible, setAqeedahPickerVisible] = useState(false);
+  const [waliPreferredContactPickerVisible, setWaliPreferredContactPickerVisible] = useState(false);
+  const [livingArrangementsPickerVisible, setLivingArrangementsPickerVisible] = useState(false);
   const [waliReviewStatus, setWaliReviewStatus] = useState<'pending' | 'approved' | 'rejected' | null>(null);
   const [waliRejectReason, setWaliRejectReason] = useState('');
   // True only for accounts from before date_of_birth was reliably captured
@@ -494,18 +542,26 @@ export default function EditProfileScreen() {
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Build *</Text>
-            <View style={styles.pickerContainer}>
-              <Picker
-                selectedValue={formData.build}
-                onValueChange={(value) => setFormData({ ...formData, build: value })}
-                itemStyle={styles.pickerItem}
-              >
-                {buildOptions.map((option) => (
-                  <Picker.Item key={option.value} label={option.label} value={option.value} />
-                ))}
-              </Picker>
-            </View>
+            <TouchableOpacity
+              style={styles.pickerTrigger}
+              onPress={() => setBuildPickerVisible(true)}
+            >
+              <Text style={formData.build ? styles.pickerTriggerText : styles.pickerPlaceholder}>
+                {getOptionLabel(buildOptions, formData.build) || 'Select build'}
+              </Text>
+              <Text style={styles.pickerArrow}>›</Text>
+            </TouchableOpacity>
           </View>
+
+          <SearchablePicker
+            visible={buildPickerVisible}
+            onClose={() => setBuildPickerVisible(false)}
+            onSelect={(value) => setFormData({ ...formData, build: value })}
+            items={buildOptions.filter(o => o.value !== '')}
+            title="Select Build"
+            placeholder="Search build..."
+            selectedValue={formData.build}
+          />
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Ethnicity *</Text>
@@ -541,68 +597,98 @@ export default function EditProfileScreen() {
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Marital Status *</Text>
-            <View style={styles.pickerContainer}>
-              <Picker
-                selectedValue={formData.marital_status}
-                onValueChange={(value) => setFormData({ ...formData, marital_status: value })}
-                itemStyle={styles.pickerItem}
-              >
-                {maritalOptions.map((option) => (
-                  <Picker.Item key={option.value} label={option.label} value={option.value} />
-                ))}
-              </Picker>
-            </View>
+            <TouchableOpacity
+              style={styles.pickerTrigger}
+              onPress={() => setMaritalStatusPickerVisible(true)}
+            >
+              <Text style={formData.marital_status ? styles.pickerTriggerText : styles.pickerPlaceholder}>
+                {getOptionLabel(maritalOptions, formData.marital_status) || 'Select status'}
+              </Text>
+              <Text style={styles.pickerArrow}>›</Text>
+            </TouchableOpacity>
           </View>
+
+          <SearchablePicker
+            visible={maritalStatusPickerVisible}
+            onClose={() => setMaritalStatusPickerVisible(false)}
+            onSelect={(value) => setFormData({ ...formData, marital_status: value })}
+            items={maritalOptions.filter(o => o.value !== '')}
+            title="Select Marital Status"
+            placeholder="Search status..."
+            selectedValue={formData.marital_status}
+          />
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Prayer Consistency</Text>
-            <View style={styles.pickerContainer}>
-              <Picker
-                selectedValue={formData.prayer_consistency}
-                onValueChange={(value) => setFormData({ ...formData, prayer_consistency: value })}
-                itemStyle={styles.pickerItem}
-              >
-                <Picker.Item label="Select prayer consistency" value="" />
-                <Picker.Item label="5x a Day" value="5x_daily" />
-                <Picker.Item label="As Much as Possible" value="as_much_as_possible" />
-                <Picker.Item label="Never" value="never" />
-              </Picker>
-            </View>
+            <TouchableOpacity
+              style={styles.pickerTrigger}
+              onPress={() => setPrayerConsistencyPickerVisible(true)}
+            >
+              <Text style={formData.prayer_consistency ? styles.pickerTriggerText : styles.pickerPlaceholder}>
+                {getOptionLabel(PRAYER_CONSISTENCY_OPTIONS, formData.prayer_consistency) || 'Select prayer consistency'}
+              </Text>
+              <Text style={styles.pickerArrow}>›</Text>
+            </TouchableOpacity>
           </View>
+
+          <SearchablePicker
+            visible={prayerConsistencyPickerVisible}
+            onClose={() => setPrayerConsistencyPickerVisible(false)}
+            onSelect={(value) => setFormData({ ...formData, prayer_consistency: value })}
+            items={PRAYER_CONSISTENCY_OPTIONS.filter(o => o.value !== '')}
+            title="Select Prayer Consistency"
+            placeholder="Search..."
+            selectedValue={formData.prayer_consistency}
+          />
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Aqeedah *</Text>
-            <View style={styles.pickerContainer}>
-              <Picker
-                selectedValue={formData.aqeedah}
-                onValueChange={(value) => setFormData({ ...formData, aqeedah: value })}
-                itemStyle={styles.pickerItem}
-              >
-                <Picker.Item label="Select aqeedah" value="" />
-                <Picker.Item label="Salafi/Ahlul Hadith" value="salafi_ahlul_hadith" />
-                <Picker.Item label="Other" value="other" />
-              </Picker>
-            </View>
+            <TouchableOpacity
+              style={styles.pickerTrigger}
+              onPress={() => setAqeedahPickerVisible(true)}
+            >
+              <Text style={formData.aqeedah ? styles.pickerTriggerText : styles.pickerPlaceholder}>
+                {getOptionLabel(AQEEDAH_OPTIONS, formData.aqeedah) || 'Select aqeedah'}
+              </Text>
+              <Text style={styles.pickerArrow}>›</Text>
+            </TouchableOpacity>
           </View>
+
+          <SearchablePicker
+            visible={aqeedahPickerVisible}
+            onClose={() => setAqeedahPickerVisible(false)}
+            onSelect={(value) => setFormData({ ...formData, aqeedah: value })}
+            items={AQEEDAH_OPTIONS.filter(o => o.value !== '')}
+            title="Select Aqeedah"
+            placeholder="Search..."
+            selectedValue={formData.aqeedah}
+          />
 
           {accountType === 'brother' && (
             <View style={styles.inputGroup}>
               <Text style={styles.label}>Beard Commitment</Text>
-              <View style={styles.pickerContainer}>
-                <Picker
-                  selectedValue={formData.beard_commitment}
-                  onValueChange={(value) => setFormData({ ...formData, beard_commitment: value })}
-                  itemStyle={styles.pickerItem}
-                >
-                  <Picker.Item label="Select beard commitment" value="" />
-                  <Picker.Item label="Full Beard" value="full_beard" />
-                  <Picker.Item label="Trimmed Beard" value="trimmed_beard" />
-                  <Picker.Item label="Mustache Only" value="mustache_only" />
-                  <Picker.Item label="Clean Shaven" value="clean_shaven" />
-                </Picker>
-              </View>
+              <TouchableOpacity
+                style={styles.pickerTrigger}
+                onPress={() => setBeardCommitmentPickerVisible(true)}
+              >
+                <Text style={formData.beard_commitment ? styles.pickerTriggerText : styles.pickerPlaceholder}>
+                  {getOptionLabel(BEARD_COMMITMENT_OPTIONS, formData.beard_commitment ?? '') || 'Select beard commitment'}
+                </Text>
+                <Text style={styles.pickerArrow}>›</Text>
+              </TouchableOpacity>
             </View>
           )}
+
+          <SearchablePicker
+            visible={beardCommitmentPickerVisible}
+            onClose={() => setBeardCommitmentPickerVisible(false)}
+            onSelect={(value) => setFormData({ ...formData, beard_commitment: value })}
+            items={BEARD_COMMITMENT_OPTIONS.filter(o => o.value !== '')}
+            title="Select Beard Commitment"
+            placeholder="Search..."
+            selectedValue={formData.beard_commitment ?? ''}
+          />
+
         </View>
 
         {/* Personal Details Section */}
@@ -708,21 +794,26 @@ export default function EditProfileScreen() {
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Living Arrangements</Text>
-            <View style={styles.pickerContainer}>
-              <Picker
-                selectedValue={formData.living_arrangements}
-                onValueChange={(value) => setFormData({ ...formData, living_arrangements: value })}
-                itemStyle={styles.pickerItem}
-              >
-                <Picker.Item label="Select living arrangements" value="" />
-                <Picker.Item label="Own Property (No Mortgage)" value="own_property_no_mortgage" />
-                <Picker.Item label="Own Property (With Mortgage)" value="own_property_with_mortgage" />
-                <Picker.Item label="Renting" value="renting" />
-                <Picker.Item label="With Family" value="with_family" />
-                <Picker.Item label="Flexible" value="flexible" />
-              </Picker>
-            </View>
+            <TouchableOpacity
+              style={styles.pickerTrigger}
+              onPress={() => setLivingArrangementsPickerVisible(true)}
+            >
+              <Text style={formData.living_arrangements ? styles.pickerTriggerText : styles.pickerPlaceholder}>
+                {getOptionLabel(LIVING_ARRANGEMENTS_OPTIONS, formData.living_arrangements) || 'Select living arrangements'}
+              </Text>
+              <Text style={styles.pickerArrow}>›</Text>
+            </TouchableOpacity>
           </View>
+
+          <SearchablePicker
+            visible={livingArrangementsPickerVisible}
+            onClose={() => setLivingArrangementsPickerVisible(false)}
+            onSelect={(value) => setFormData({ ...formData, living_arrangements: value })}
+            items={LIVING_ARRANGEMENTS_OPTIONS.filter(o => o.value !== '')}
+            title="Select Living Arrangements"
+            placeholder="Search..."
+            selectedValue={formData.living_arrangements}
+          />
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Preferred Ethnicity</Text>
@@ -899,19 +990,26 @@ export default function EditProfileScreen() {
 
             <View style={styles.inputGroup}>
               <Text style={styles.label}>Preferred Contact Method</Text>
-              <View style={styles.pickerContainer}>
-                <Picker
-                  selectedValue={formData.wali_preferred_contact}
-                  onValueChange={(value) => setFormData({ ...formData, wali_preferred_contact: value })}
-                  itemStyle={styles.pickerItem}
-                >
-                  <Picker.Item label="Select method" value="" />
-                  <Picker.Item label="Phone call" value="phone" />
-                  <Picker.Item label="Email" value="email" />
-                  <Picker.Item label="WhatsApp" value="whatsapp" />
-                </Picker>
-              </View>
+              <TouchableOpacity
+                style={styles.pickerTrigger}
+                onPress={() => setWaliPreferredContactPickerVisible(true)}
+              >
+                <Text style={formData.wali_preferred_contact ? styles.pickerTriggerText : styles.pickerPlaceholder}>
+                  {getOptionLabel(WALI_PREFERRED_CONTACT_OPTIONS, formData.wali_preferred_contact ?? '') || 'Select preferred contact'}
+                </Text>
+                <Text style={styles.pickerArrow}>›</Text>
+              </TouchableOpacity>
             </View>
+
+            <SearchablePicker
+              visible={waliPreferredContactPickerVisible}
+              onClose={() => setWaliPreferredContactPickerVisible(false)}
+              onSelect={(value) => setFormData({ ...formData, wali_preferred_contact: value })}
+              items={WALI_PREFERRED_CONTACT_OPTIONS.filter(o => o.value !== '')}
+              title="Select Preferred Contact"
+              placeholder="Search..."
+              selectedValue={formData.wali_preferred_contact ?? ''}
+            />
           </View>
         )}
 
@@ -1103,19 +1201,6 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     color: '#27AE60',
     marginTop: 4,
-  },
-  pickerContainer: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E7EAF0',
-    borderRadius: 8,
-    overflow: 'hidden',
-    height: 150,
-  },
-  pickerItem: {
-    height: 150,
-    fontSize: 16,
-    color: '#070A12',
   },
   pickerTrigger: {
     backgroundColor: '#FFFFFF',

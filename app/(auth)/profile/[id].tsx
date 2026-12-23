@@ -339,7 +339,25 @@ export default function ProfileScreen() {
     }
   };
 
-  const showWaliGateOrError = (waliGateState: WaliGateState | undefined, error: string | undefined, fallback: string) => {
+  const showWaliGateOrError = (
+    waliGateState: WaliGateState | undefined,
+    error: string | undefined,
+    fallback: string,
+    membershipParams?: { action: 'express'; profileId: string; currentUserId: string; accountType: 'brother' | 'sister'; recipientType: 'brother' | 'sister' }
+      | { action: 'accept' | 'reject'; profileId: string; receivedInterestId: string }
+  ) => {
+    if (membershipParams && error?.toLowerCase().includes('active membership is required')) {
+      Alert.alert(
+        'Membership Required',
+        error,
+        [
+          { text: 'Not Now', style: 'cancel' },
+          { text: 'Get Membership', onPress: () => router.push({ pathname: '/(auth)/payment', params: membershipParams }) },
+        ]
+      );
+      return;
+    }
+
     if (waliGateState === 'not_submitted') {
       Alert.alert(
         'Wali Information Required',
@@ -412,7 +430,9 @@ export default function ProfileScreen() {
         setInterestId(result.interestId);
         setInterestStatus('pending');
       } else {
-        showWaliGateOrError(result.waliGateState, result.error, 'Failed to express interest. Please try again.');
+        showWaliGateOrError(result.waliGateState, result.error, 'Failed to express interest. Please try again.', {
+          action: 'express', profileId: id, currentUserId, accountType, recipientType,
+        });
       }
     } catch (error) {
       console.error('Error expressing interest:', error);
@@ -489,7 +509,9 @@ export default function ProfileScreen() {
           setCanViewBrotherPhone(true);
         }
       } else {
-        showWaliGateOrError(result.waliGateState, result.error, 'Failed to accept interest.');
+        showWaliGateOrError(result.waliGateState, result.error, 'Failed to accept interest.', {
+          action: 'accept', profileId: id, receivedInterestId,
+        });
       }
     } catch (error) {
       console.error('Error accepting interest:', error);
@@ -526,7 +548,9 @@ export default function ProfileScreen() {
       if (result.success) {
         setReceivedInterestStatus('rejected');
       } else {
-        showWaliGateOrError(result.waliGateState, result.error, 'Failed to reject interest.');
+        showWaliGateOrError(result.waliGateState, result.error, 'Failed to reject interest.', {
+          action: 'reject', profileId: id, receivedInterestId,
+        });
       }
     } catch (error) {
       console.error('Error rejecting interest:', error);

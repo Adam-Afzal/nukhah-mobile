@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -196,6 +197,26 @@ export default function InterestReceivedScreen() {
     }
   };
 
+  const showMembershipAlertOrFallback = (action: 'accept' | 'reject', error: string | undefined, fallback: string) => {
+    if (error?.toLowerCase().includes('active membership is required')) {
+      Alert.alert(
+        'Membership Required',
+        error,
+        [
+          { text: 'Not Now', style: 'cancel' },
+          {
+            text: 'Get Membership', onPress: () => router.push({
+              pathname: '/(auth)/payment',
+              params: { action, profileId: requesterId, receivedInterestId: interestId },
+            })
+          },
+        ]
+      );
+      return;
+    }
+    alert(fallback);
+  };
+
   const handleAccept = async () => {
     if (!interestId) return;
 
@@ -209,7 +230,7 @@ export default function InterestReceivedScreen() {
         // Use replace to clear the navigation stack
         router.replace('/(auth)/interests');
       } else {
-        alert('Failed to accept interest. Please try again.');
+        showMembershipAlertOrFallback('accept', result.error, 'Failed to accept interest. Please try again.');
       }
     } catch (error) {
       console.error('Error accepting interest:', error);
@@ -232,7 +253,7 @@ export default function InterestReceivedScreen() {
         // Use replace to clear the navigation stack
         router.replace('/(auth)/interests');
       } else {
-        alert('Failed to decline interest. Please try again.');
+        showMembershipAlertOrFallback('reject', result.error, 'Failed to decline interest. Please try again.');
       }
     } catch (error) {
       console.error('Error declining interest:', error);

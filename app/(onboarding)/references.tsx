@@ -1,5 +1,6 @@
 // app/(onboarding)/references.tsx
 import OnboardingProgress from '@/components/OnboardingProgress';
+import { phonesMatch } from '@/lib/phoneUtils';
 import { supabase } from '@/lib/supabase';
 import { Picker } from '@react-native-picker/picker';
 import { useQueryClient } from '@tanstack/react-query';
@@ -33,6 +34,7 @@ export default function ReferencesScreen() {
   const [isMasjidAffiliated, setIsMasjidAffiliated] = useState(false);
   const [masjidName, setMasjidName] = useState('');
   const [imamName, setImamName] = useState('');
+  const [ownPhone, setOwnPhone] = useState<string | null>(null);
   
   const [reference, setReference] = useState<Reference>({
     name: '',
@@ -58,33 +60,35 @@ export default function ReferencesScreen() {
       // Check if brother or sister
       const { data: brotherData } = await supabase
         .from('brother')
-        .select('id, is_masjid_affiliated, masjid_id')
+        .select('id, is_masjid_affiliated, masjid_id, phone')
         .eq('user_id', user.id)
         .single();
 
       if (brotherData) {
         setAccountType('brother');
         setUserId(brotherData.id);
+        setOwnPhone(brotherData.phone || null);
         setIsMasjidAffiliated(brotherData.is_masjid_affiliated || false);
-        
+
         // Load masjid details if affiliated
         if (brotherData.masjid_id) {
           await loadMasjidDetails(brotherData.masjid_id);
         }
-        
+
         setIsLoading(false);
         return;
       }
 
       const { data: sisterData } = await supabase
         .from('sister')
-        .select('id, is_masjid_affiliated, masjid_id')
+        .select('id, is_masjid_affiliated, masjid_id, phone')
         .eq('user_id', user.id)
         .single();
 
       if (sisterData) {
         setAccountType('sister');
         setUserId(sisterData.id);
+        setOwnPhone(sisterData.phone || null);
         setIsMasjidAffiliated(sisterData.is_masjid_affiliated || false);
         
         // Load masjid details if affiliated
@@ -178,6 +182,11 @@ export default function ReferencesScreen() {
     const phoneRegex = /^\+?[\d\s-()]+$/;
     if (!phoneRegex.test(reference.phone)) {
       Alert.alert('Validation Error', 'Please enter a valid phone number');
+      return false;
+    }
+
+    if (ownPhone && phonesMatch(reference.phone, ownPhone)) {
+      Alert.alert('Validation Error', "A reference can't use your own phone number.");
       return false;
     }
 

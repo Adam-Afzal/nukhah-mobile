@@ -6,7 +6,6 @@ import { updateBrotherEmbedding, updateSisterEmbedding } from '@/lib/embeddingSe
 import { COUNTRIES } from '@/lib/locationData';
 import { queryClient } from '@/lib/queryClient';
 import { supabase } from '@/lib/supabase';
-import { Picker } from '@react-native-picker/picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -115,6 +114,48 @@ const HIJAB_COMMITMENT_OPTIONS = [
   { label: 'Open Hair', value: 'open_hair' },
 ];
 
+const BEARD_COMMITMENT_OPTIONS = [
+  { label: 'Select beard commitment', value: '' },
+  { label: 'Full Beard', value: 'full_beard' },
+  { label: 'Trimmed Beard', value: 'trimmed_beard' },
+  { label: 'Mustache Only', value: 'mustache_only' },
+  { label: 'Clean Shaven', value: 'clean_shaven' },
+];
+
+const PRAYER_CONSISTENCY_OPTIONS = [
+  { label: 'Select prayer consistency', value: '' },
+  { label: '5x a Day', value: '5x_daily' },
+  { label: 'As Much as Possible', value: 'as_much_as_possible' },
+  { label: 'Never', value: 'never' },
+];
+
+const AQEEDAH_OPTIONS = [
+  { label: 'Select aqeedah', value: '' },
+  { label: 'Salafi/Ahlul Hadith', value: 'salafi_ahlul_hadith' },
+  { label: 'Other', value: 'other' },
+];
+
+const WALI_PREFERRED_CONTACT_OPTIONS = [
+  { label: 'Select preferred contact', value: '' },
+  { label: 'Phone', value: 'phone' },
+  { label: 'Email', value: 'email' },
+  { label: 'WhatsApp', value: 'whatsapp' },
+];
+
+const LIVING_ARRANGEMENTS_OPTIONS = [
+  { label: 'Select living arrangements', value: '' },
+  { label: 'Own Property (No Mortgage)', value: 'own_property_no_mortgage' },
+  { label: 'Own Property (With Mortgage)', value: 'own_property_with_mortgage' },
+  { label: 'Renting', value: 'renting' },
+  { label: 'With Family', value: 'with_family' },
+  { label: 'Flexible', value: 'flexible' },
+];
+
+// Native <Picker> renders unreliably on Android — see docs/adr/0004 — so
+// these options feed SearchablePicker's trigger+modal instead.
+const getOptionLabel = (options: { label: string; value: string }[], value: string) =>
+  options.find(o => o.value === value)?.label ?? '';
+
 export default function ProfileSetup() {
   const router = useRouter();
   const [accountType, setAccountType] = useState<AccountType | null>(null);
@@ -129,6 +170,14 @@ export default function ProfileSetup() {
   const [ethnicityPickerVisible, setEthnicityPickerVisible] = useState(false);
   const [preferredEthnicityPickerVisible, setPreferredEthnicityPickerVisible] = useState(false);
   const [locationPickerVisible, setLocationPickerVisible] = useState(false);
+  const [buildPickerVisible, setBuildPickerVisible] = useState(false);
+  const [maritalStatusPickerVisible, setMaritalStatusPickerVisible] = useState(false);
+  const [beardCommitmentPickerVisible, setBeardCommitmentPickerVisible] = useState(false);
+  const [hijabCommitmentPickerVisible, setHijabCommitmentPickerVisible] = useState(false);
+  const [prayerConsistencyPickerVisible, setPrayerConsistencyPickerVisible] = useState(false);
+  const [aqeedahPickerVisible, setAqeedahPickerVisible] = useState(false);
+  const [waliPreferredContactPickerVisible, setWaliPreferredContactPickerVisible] = useState(false);
+  const [livingArrangementsPickerVisible, setLivingArrangementsPickerVisible] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const locationItems = COUNTRIES.flatMap(country =>
@@ -694,18 +743,26 @@ export default function ProfileSetup() {
 
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Build *</Text>
-          <View style={styles.pickerContainer}>
-            <Picker
-              selectedValue={profileData.build}
-              onValueChange={(value) => updateField('build', value)}
-              itemStyle={styles.pickerItem}
-            >
-              {buildOptions.map((option) => (
-                <Picker.Item key={option.value} label={option.label} value={option.value} />
-              ))}
-            </Picker>
-          </View>
+          <TouchableOpacity
+            style={styles.pickerTrigger}
+            onPress={() => setBuildPickerVisible(true)}
+          >
+            <Text style={profileData.build ? styles.pickerTriggerText : styles.pickerPlaceholder}>
+              {getOptionLabel(buildOptions, profileData.build) || 'Select build'}
+            </Text>
+            <Text style={styles.pickerArrow}>›</Text>
+          </TouchableOpacity>
         </View>
+
+        <SearchablePicker
+          visible={buildPickerVisible}
+          onClose={() => setBuildPickerVisible(false)}
+          onSelect={(value) => updateField('build', value)}
+          items={buildOptions.filter(o => o.value !== '')}
+          title="Select Build"
+          placeholder="Search build..."
+          selectedValue={profileData.build}
+        />
 
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Ethnicity *</Text>
@@ -742,85 +799,122 @@ export default function ProfileSetup() {
 
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Marital Status *</Text>
-          <View style={styles.pickerContainer}>
-            <Picker
-              selectedValue={profileData.marital_status}
-              onValueChange={(value) => updateField('marital_status', value)}
-              itemStyle={styles.pickerItem}
-            >
-              {maritalOptions.map((option) => (
-                <Picker.Item key={option.value} label={option.label} value={option.value} />
-              ))}
-            </Picker>
-          </View>
+          <TouchableOpacity
+            style={styles.pickerTrigger}
+            onPress={() => setMaritalStatusPickerVisible(true)}
+          >
+            <Text style={profileData.marital_status ? styles.pickerTriggerText : styles.pickerPlaceholder}>
+              {getOptionLabel(maritalOptions, profileData.marital_status) || 'Select status'}
+            </Text>
+            <Text style={styles.pickerArrow}>›</Text>
+          </TouchableOpacity>
         </View>
+
+        <SearchablePicker
+          visible={maritalStatusPickerVisible}
+          onClose={() => setMaritalStatusPickerVisible(false)}
+          onSelect={(value) => updateField('marital_status', value)}
+          items={maritalOptions.filter(o => o.value !== '')}
+          title="Select Marital Status"
+          placeholder="Search status..."
+          selectedValue={profileData.marital_status}
+        />
 
         {accountType === 'brother' && (
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Beard Commitment *</Text>
-            <View style={styles.pickerContainer}>
-              <Picker
-                selectedValue={profileData.beard_commitment}
-                onValueChange={(value) => updateField('beard_commitment', value)}
-                itemStyle={styles.pickerItem}
-              >
-                <Picker.Item label="Select beard commitment" value="" />
-                <Picker.Item label="Full Beard" value="full_beard" />
-                <Picker.Item label="Trimmed Beard" value="trimmed_beard" />
-                <Picker.Item label="Mustache Only" value="mustache_only" />
-                <Picker.Item label="Clean Shaven" value="clean_shaven" />
-              </Picker>
-            </View>
+            <TouchableOpacity
+              style={styles.pickerTrigger}
+              onPress={() => setBeardCommitmentPickerVisible(true)}
+            >
+              <Text style={profileData.beard_commitment ? styles.pickerTriggerText : styles.pickerPlaceholder}>
+                {getOptionLabel(BEARD_COMMITMENT_OPTIONS, profileData.beard_commitment ?? '') || 'Select beard commitment'}
+              </Text>
+              <Text style={styles.pickerArrow}>›</Text>
+            </TouchableOpacity>
           </View>
         )}
 
+        <SearchablePicker
+          visible={beardCommitmentPickerVisible}
+          onClose={() => setBeardCommitmentPickerVisible(false)}
+          onSelect={(value) => updateField('beard_commitment', value)}
+          items={BEARD_COMMITMENT_OPTIONS.filter(o => o.value !== '')}
+          title="Select Beard Commitment"
+          placeholder="Search..."
+          selectedValue={profileData.beard_commitment ?? ''}
+        />
+
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Prayer Consistency *</Text>
-          <View style={styles.pickerContainer}>
-            <Picker
-              selectedValue={profileData.prayer_consistency}
-              onValueChange={(value) => updateField('prayer_consistency', value)}
-              itemStyle={styles.pickerItem}
-            >
-              <Picker.Item label="Select prayer consistency" value="" />
-              <Picker.Item label="5x a Day" value="5x_daily" />
-              <Picker.Item label="As Much as Possible" value="as_much_as_possible" />
-              <Picker.Item label="Never" value="never" />
-            </Picker>
-          </View>
+          <TouchableOpacity
+            style={styles.pickerTrigger}
+            onPress={() => setPrayerConsistencyPickerVisible(true)}
+          >
+            <Text style={profileData.prayer_consistency ? styles.pickerTriggerText : styles.pickerPlaceholder}>
+              {getOptionLabel(PRAYER_CONSISTENCY_OPTIONS, profileData.prayer_consistency) || 'Select prayer consistency'}
+            </Text>
+            <Text style={styles.pickerArrow}>›</Text>
+          </TouchableOpacity>
         </View>
+
+        <SearchablePicker
+          visible={prayerConsistencyPickerVisible}
+          onClose={() => setPrayerConsistencyPickerVisible(false)}
+          onSelect={(value) => updateField('prayer_consistency', value)}
+          items={PRAYER_CONSISTENCY_OPTIONS.filter(o => o.value !== '')}
+          title="Select Prayer Consistency"
+          placeholder="Search..."
+          selectedValue={profileData.prayer_consistency}
+        />
 
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Aqeedah *</Text>
-          <View style={styles.pickerContainer}>
-            <Picker
-              selectedValue={profileData.aqeedah}
-              onValueChange={(value) => updateField('aqeedah', value)}
-              itemStyle={styles.pickerItem}
-            >
-              <Picker.Item label="Select aqeedah" value="" />
-              <Picker.Item label="Salafi/Ahlul Hadith" value="salafi_ahlul_hadith" />
-              <Picker.Item label="Other" value="other" />
-            </Picker>
-          </View>
+          <TouchableOpacity
+            style={styles.pickerTrigger}
+            onPress={() => setAqeedahPickerVisible(true)}
+          >
+            <Text style={profileData.aqeedah ? styles.pickerTriggerText : styles.pickerPlaceholder}>
+              {getOptionLabel(AQEEDAH_OPTIONS, profileData.aqeedah) || 'Select aqeedah'}
+            </Text>
+            <Text style={styles.pickerArrow}>›</Text>
+          </TouchableOpacity>
         </View>
+
+        <SearchablePicker
+          visible={aqeedahPickerVisible}
+          onClose={() => setAqeedahPickerVisible(false)}
+          onSelect={(value) => updateField('aqeedah', value)}
+          items={AQEEDAH_OPTIONS.filter(o => o.value !== '')}
+          title="Select Aqeedah"
+          placeholder="Search..."
+          selectedValue={profileData.aqeedah}
+        />
 
         {accountType === 'sister' && (
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Hijab Commitment *</Text>
-            <View style={styles.pickerContainer}>
-              <Picker
-                selectedValue={profileData.hijab_commitment}
-                onValueChange={(value) => updateField('hijab_commitment', value)}
-                itemStyle={styles.pickerItem}
-              >
-                {HIJAB_COMMITMENT_OPTIONS.map((option) => (
-                  <Picker.Item key={option.value} label={option.label} value={option.value} />
-                ))}
-              </Picker>
-            </View>
+            <TouchableOpacity
+              style={styles.pickerTrigger}
+              onPress={() => setHijabCommitmentPickerVisible(true)}
+            >
+              <Text style={profileData.hijab_commitment ? styles.pickerTriggerText : styles.pickerPlaceholder}>
+                {getOptionLabel(HIJAB_COMMITMENT_OPTIONS, profileData.hijab_commitment ?? '') || 'Select hijab commitment'}
+              </Text>
+              <Text style={styles.pickerArrow}>›</Text>
+            </TouchableOpacity>
           </View>
         )}
+
+        <SearchablePicker
+          visible={hijabCommitmentPickerVisible}
+          onClose={() => setHijabCommitmentPickerVisible(false)}
+          onSelect={(value) => updateField('hijab_commitment', value)}
+          items={HIJAB_COMMITMENT_OPTIONS.filter(o => o.value !== '')}
+          title="Select Hijab Commitment"
+          placeholder="Search..."
+          selectedValue={profileData.hijab_commitment ?? ''}
+        />
       </View>
     );
   };
@@ -955,19 +1049,26 @@ export default function ProfileSetup() {
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Preferred Contact Method</Text>
-            <View style={styles.pickerContainer}>
-              <Picker
-                selectedValue={profileData.wali_preferred_contact}
-                onValueChange={(value) => updateField('wali_preferred_contact', value)}
-                itemStyle={styles.pickerItem}
-              >
-                <Picker.Item label="Select preferred contact" value="" />
-                <Picker.Item label="Phone" value="phone" />
-                <Picker.Item label="Email" value="email" />
-                <Picker.Item label="WhatsApp" value="whatsapp" />
-              </Picker>
-            </View>
+            <TouchableOpacity
+              style={styles.pickerTrigger}
+              onPress={() => setWaliPreferredContactPickerVisible(true)}
+            >
+              <Text style={profileData.wali_preferred_contact ? styles.pickerTriggerText : styles.pickerPlaceholder}>
+                {getOptionLabel(WALI_PREFERRED_CONTACT_OPTIONS, profileData.wali_preferred_contact ?? '') || 'Select preferred contact'}
+              </Text>
+              <Text style={styles.pickerArrow}>›</Text>
+            </TouchableOpacity>
           </View>
+
+          <SearchablePicker
+            visible={waliPreferredContactPickerVisible}
+            onClose={() => setWaliPreferredContactPickerVisible(false)}
+            onSelect={(value) => updateField('wali_preferred_contact', value)}
+            items={WALI_PREFERRED_CONTACT_OPTIONS.filter(o => o.value !== '')}
+            title="Select Preferred Contact"
+            placeholder="Search..."
+            selectedValue={profileData.wali_preferred_contact ?? ''}
+          />
         </View>
       )}
     </View>
@@ -1018,21 +1119,26 @@ export default function ProfileSetup() {
 
       <View style={styles.inputGroup}>
         <Text style={styles.label}>Living Arrangements</Text>
-        <View style={styles.pickerContainer}>
-          <Picker
-            selectedValue={profileData.living_arrangements}
-            onValueChange={(value) => updateField('living_arrangements', value)}
-            itemStyle={styles.pickerItem}
-          >
-            <Picker.Item label="Select living arrangements" value="" />
-            <Picker.Item label="Own Property (No Mortgage)" value="own_property_no_mortgage" />
-            <Picker.Item label="Own Property (With Mortgage)" value="own_property_with_mortgage" />
-            <Picker.Item label="Renting" value="renting" />
-            <Picker.Item label="With Family" value="with_family" />
-            <Picker.Item label="Flexible" value="flexible" />
-          </Picker>
-        </View>
+        <TouchableOpacity
+          style={styles.pickerTrigger}
+          onPress={() => setLivingArrangementsPickerVisible(true)}
+        >
+          <Text style={profileData.living_arrangements ? styles.pickerTriggerText : styles.pickerPlaceholder}>
+            {getOptionLabel(LIVING_ARRANGEMENTS_OPTIONS, profileData.living_arrangements) || 'Select living arrangements'}
+          </Text>
+          <Text style={styles.pickerArrow}>›</Text>
+        </TouchableOpacity>
       </View>
+
+      <SearchablePicker
+        visible={livingArrangementsPickerVisible}
+        onClose={() => setLivingArrangementsPickerVisible(false)}
+        onSelect={(value) => updateField('living_arrangements', value)}
+        items={LIVING_ARRANGEMENTS_OPTIONS.filter(o => o.value !== '')}
+        title="Select Living Arrangements"
+        placeholder="Search..."
+        selectedValue={profileData.living_arrangements}
+      />
 
       <View style={styles.inputGroup}>
         <Text style={styles.label}>Preferred Ethnicity</Text>
@@ -1356,19 +1462,6 @@ const styles = StyleSheet.create({
     color: '#7B8799',
     fontStyle: 'italic',
     marginBottom: 8,
-  },
-  pickerContainer: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E7EAF0',
-    borderRadius: 12,
-    overflow: 'hidden',
-    height: 150,
-  },
-  pickerItem: {
-    height: 150,
-    fontSize: 16,
-    color: '#070A12',
   },
   pickerTrigger: {
     backgroundColor: '#FFFFFF',

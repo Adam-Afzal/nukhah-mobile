@@ -1,4 +1,5 @@
 // app/(auth)/verification-status.tsx
+import { phonesMatch } from '@/lib/phoneUtils';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -305,9 +306,19 @@ export default function VerificationStatusScreen() {
     try {
       const { data: profile } = await supabase
         .from(accountType)
-        .select('first_name, last_name')
+        .select('first_name, last_name, phone')
         .eq('id', userId)
         .single();
+
+      if (profile?.phone && phonesMatch(refPhone, profile.phone)) {
+        Alert.alert('Error', "A reference can't use your own phone number.");
+        return;
+      }
+
+      if (references.some(r => phonesMatch(refPhone, r.reference_phone))) {
+        Alert.alert('Error', 'This phone number has already been used for another reference.');
+        return;
+      }
 
       const userName = profile ? `${profile.first_name} ${profile.last_name}`.trim() : 'A Mithaq user';
 

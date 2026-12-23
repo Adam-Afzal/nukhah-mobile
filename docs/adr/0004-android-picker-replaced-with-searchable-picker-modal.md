@@ -1,0 +1,11 @@
+# Replace native `<Picker>` with the `SearchablePicker` modal for all single-select option fields
+
+On Android, the native `@react-native-picker/picker` `<Picker>` rendered badly for every short, fixed-option field in Profile Setup and Edit Profile (`build`, `marital_status`, `beard_commitment`, `hijab_commitment`, `prayer_consistency`, `aqeedah`, `wali_preferred_contact`, `living_arrangements`): a large, mostly-empty bordered box, with the selected value not visibly shown, and only a small region at the top actually opening the options. Root cause: `pickerContainer`/`pickerItem` (`height: 150`, passed as `itemStyle`) were sized for iOS's inline wheel picker, which needs that much vertical space to render — `itemStyle` is an iOS-only prop entirely ignored on Android, so Android's compact native spinner rendered at its natural size inside a 150px container with no Android-specific styling of its own. iOS was unaffected.
+
+**Decision**: replace the native `<Picker>` with the already-existing `SearchablePicker` modal component (`components/searchablePicker.tsx`) for all 8 of these fields, on both Profile Setup and Edit Profile. This is the same component already used in both screens for nationality, and the same pattern `HierarchicalEthnicityPicker` uses for ethnicity — a trigger button showing the current value (or a placeholder) that opens a full-screen modal list.
+
+**Considered Options**
+- Patch the native Picker for Android specifically (`Platform.select` to drop the fixed height, add `mode="dropdown"`, give Android its own text style) — smaller diff, keeps each platform's native picker feel (dialog on Android, wheel on iOS). Rejected: this is not the first native-Picker cross-platform quirk, and patching this one leaves the same fragile component in place for the next one. The app had already solved this problem once before (`SearchablePicker`, `HierarchicalEthnicityPicker`) for exactly this reason.
+- Migrate to `SearchablePicker` (chosen) — guarantees pixel-identical behavior on both platforms permanently, consistent with how every other picker in these two screens already works. Cost: ~15 call sites converted (8 fields × 2 screens, minus `hijab_commitment` which only exists in Profile Setup) instead of a two-line style fix.
+
+Web is unaffected — it uses shadcn's `<Select>`, a different component with no equivalent bug.

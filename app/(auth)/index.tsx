@@ -67,7 +67,7 @@ interface Filters {
   city: string;
   ethnicity: string[];
   build: string[];
-  covering: string;
+  covering: string[];
   polygyny: 'any' | 'open' | 'monogamy';
   maritalStatus: string[];
   masjid: string;
@@ -218,6 +218,7 @@ export default function SearchScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<Tab>('discover');
+  const [sortBy, setSortBy] = useState<'compatibility' | 'last_active'>('compatibility');
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [filteredProfiles, setFilteredProfiles] = useState<Profile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -248,7 +249,7 @@ export default function SearchScreen() {
     city: '',
     ethnicity: [],
     build: [],
-    covering: '',
+    covering: [],
     polygyny: 'any',
     maritalStatus: [],
     masjid: '',
@@ -572,8 +573,8 @@ export default function SearchScreen() {
       filtered = filtered.filter(p => p.build && filters.build.includes(p.build));
     }
 
-    if (filters.covering && accountType === 'brother') {
-      filtered = filtered.filter(p => p.hijab_commitment === filters.covering);
+    if (filters.covering.length > 0 && accountType === 'brother') {
+      filtered = filtered.filter(p => p.hijab_commitment && filters.covering.includes(p.hijab_commitment));
     }
 
     if (filters.polygyny !== 'any' && accountType === 'brother') {
@@ -607,7 +608,7 @@ export default function SearchScreen() {
     if (filters.city) count++;
     if (filters.ethnicity.length > 0) count++;
     if (filters.build.length > 0) count++;
-    if (filters.covering) count++;
+    if (filters.covering.length > 0) count++;
     if (filters.polygyny !== 'any') count++;
     if (filters.maritalStatus.length > 0) count++;
     if (filters.masjid) count++;
@@ -622,7 +623,7 @@ export default function SearchScreen() {
       city: '',
       ethnicity: [],
       build: [],
-      covering: '',
+      covering: [],
       polygyny: 'any',
       maritalStatus: [],
       masjid: '',
@@ -862,22 +863,20 @@ export default function SearchScreen() {
                   {accountType === 'brother' && (
                     <>
                       <Text style={[styles.filterBoxLabel, { marginTop: 16 }]}>Hijab Commitment</Text>
-                      <View style={styles.filterInput}>
-                        <TouchableOpacity
-                          onPress={() => setFilters({ ...filters, covering: '' })}
-                          style={styles.coveringOption}
-                        >
-                          <Text style={filters.covering === '' ? styles.coveringTextSelected : styles.coveringText}>
-                            Any
-                          </Text>
-                        </TouchableOpacity>
+                      <View style={styles.chipRow}>
                         {hijabOptions.map((option) => (
                           <TouchableOpacity
                             key={option.value}
-                            onPress={() => setFilters({ ...filters, covering: option.value })}
-                            style={styles.coveringOption}
+                            style={[
+                              styles.chip,
+                              filters.covering.includes(option.value) && styles.chipSelected
+                            ]}
+                            onPress={() => toggleArrayFilter('covering', option.value)}
                           >
-                            <Text style={filters.covering === option.value ? styles.coveringTextSelected : styles.coveringText}>
+                            <Text style={[
+                              styles.chipText,
+                              filters.covering.includes(option.value) && styles.chipTextSelected
+                            ]}>
                               {option.label}
                             </Text>
                           </TouchableOpacity>
@@ -1204,6 +1203,11 @@ export default function SearchScreen() {
     .slice(0, MAX_TOP_MATCHES);
   const topMatchIds = new Set(topMatches.map(p => p.id));
   const regularProfiles = filteredProfiles.filter(p => !topMatchIds.has(p.id));
+  const sortedRegularProfiles = sortBy === 'last_active'
+    ? [...regularProfiles].sort((a, b) =>
+        new Date(b.last_active_at ?? 0).getTime() - new Date(a.last_active_at ?? 0).getTime()
+      )
+    : regularProfiles;
 
   return (
     <View style={styles.container}>
@@ -1246,8 +1250,28 @@ export default function SearchScreen() {
         </TouchableOpacity>
       </View>
 
+      <View style={styles.sortRow}>
+        <Text style={styles.sortLabel}>Sort by</Text>
+        <TouchableOpacity
+          style={[styles.chip, sortBy === 'compatibility' && styles.chipSelected]}
+          onPress={() => setSortBy('compatibility')}
+        >
+          <Text style={[styles.chipText, sortBy === 'compatibility' && styles.chipTextSelected]}>
+            Best Match
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.chip, sortBy === 'last_active' && styles.chipSelected]}
+          onPress={() => setSortBy('last_active')}
+        >
+          <Text style={[styles.chipText, sortBy === 'last_active' && styles.chipTextSelected]}>
+            Recently Active
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       <FlatList
-        data={regularProfiles}
+        data={sortedRegularProfiles}
         renderItem={renderProfileCard}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContainer}
@@ -1363,6 +1387,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     marginBottom: 20,
     gap: 12,
+  },
+  sortRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 28,
+    marginBottom: 16,
+    gap: 8,
+  },
+  sortLabel: {
+    fontFamily: 'Inter_700Bold',
+    fontSize: 12,
+    color: '#7B8799',
+    marginRight: 4,
   },
   tab: {
     flex: 1,
@@ -1743,8 +1780,7 @@ const styles = StyleSheet.create({
     borderColor: '#E7EAF0',
     borderRadius: 12,
     padding: 16,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: 'column',
     gap: 8,
   },
   filterSearchInput: {
@@ -1804,19 +1840,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 16,
     paddingVertical: 12,
-  },
-  coveringOption: {
-    paddingVertical: 8,
-  },
-  coveringText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    color: '#C0C7D1',
-  },
-  coveringTextSelected: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    color: '#070A12',
   },
   chipRow: {
     flexDirection: 'row',

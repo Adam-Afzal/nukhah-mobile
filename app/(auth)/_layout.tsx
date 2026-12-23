@@ -1,13 +1,12 @@
 // app/(auth)/_layout.tsx
 import { useHeartbeat } from '@/hooks/useHeartbeat';
 import { useUserStatus } from '@/hooks/useUserStatus';
-import { supabase } from '@/lib/supabase';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 
 export default function AuthLayout() {
-  const { data: userStatus, isLoading, isError, error } = useUserStatus();
+  const { data: userStatus, isLoading, isError, error, refetch } = useUserStatus();
   const rawSegments = useSegments();
   const segments = [...rawSegments];
   const router = useRouter();
@@ -15,16 +14,13 @@ export default function AuthLayout() {
 
   useHeartbeat(!!userStatus?.hasProfile, userStatus?.accountType ?? null);
 
-  // Handle error state - redirect to welcome/login
+  // Only a genuinely invalid/expired session means "log out, go to welcome" —
+  // any other failure (network blip, DB hiccup) gets a retry instead, since
+  // signing out would destroy a perfectly valid session over a transient error.
   useEffect(() => {
-    if (isError) {
-      console.log('Error loading user status:', error);
-      console.log('Logging out and redirecting to welcome');
-
-      // Clear auth and redirect
-      supabase.auth.signOut().then(() => {
-        router.replace('/welcome');
-      });
+    if (isError && error?.message === 'NO_USER') {
+      console.log('No valid session — redirecting to welcome');
+      router.replace('/welcome');
     }
   }, [isError, error]);
 
@@ -86,6 +82,22 @@ export default function AuthLayout() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#070A12' }}>
         <ActivityIndicator size="large" color="#F2CC66" />
+      </View>
+    );
+  }
+
+  // Retries (see hooks/useUserStatus.ts) are exhausted and it's not a
+  // genuinely invalid session — likely no network. Offer retry rather than
+  // signing the user out or showing a blank screen.
+  if (isError && error?.message !== 'NO_USER') {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#070A12', padding: 24, gap: 16 }}>
+        <Text style={{ color: '#E8D7B5', fontSize: 16, textAlign: 'center' }}>
+          Couldn't load your account. Check your connection and try again.
+        </Text>
+        <TouchableOpacity onPress={() => refetch()} style={{ backgroundColor: '#F2CC66', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8 }}>
+          <Text style={{ color: '#070A12', fontWeight: '700' }}>Retry</Text>
+        </TouchableOpacity>
       </View>
     );
   }
